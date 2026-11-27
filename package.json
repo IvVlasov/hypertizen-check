@@ -1,0 +1,10 @@
+{
+  "name": "hypertizen-check",
+  "version": "1.0.0",
+  "appName": "HyperTizen Check",
+  "packageType": "app",
+  "appPath": "index.html",
+  "serviceFile": "service.js",
+  "description": "Проверка установленной службы HyperTizen на этом телевизоре",
+  "keys": []
+}

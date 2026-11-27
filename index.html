@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>HyperTizen Check</title>
+<style>body{background:#101827;color:#e9eef6;font:32px sans-serif;margin:6vh 5vw}button{font:inherit;padding:.4em 1em}pre{white-space:pre-wrap;font:inherit;line-height:1.5}</style>
+<h1>HyperTizen Check</h1><button id="check">Проверить службу</button><pre id="out" aria-live="polite"></pre>
+<script>
+(function () {
+  'use strict';
+  var button = document.getElementById('check'), out = document.getElementById('out');
+  button.focus();
+  function line(s) { out.textContent += s + '\n'; }
+  function finish() { button.disabled = false; button.focus(); }
+  function probe() {
+    var tries = 0;
+    function attempt() {
+      tries++;
+      var ws = new WebSocket('ws://127.0.0.1:8086'), ended = false;
+      function stop(message) {
+        if (ended) return;
+        ended = true;
+        clearTimeout(timer);
+        ws.close();
+        if (message) { line(message); finish(); }
+        else if (tries < 4) setTimeout(attempt, 750);
+        else { line('Служба не ответила на 127.0.0.1:8086'); finish(); }
+      }
+      var timer = setTimeout(function () { stop(); }, 1500);
+      ws.onopen = function () { ws.send(JSON.stringify({event:1,key:'enabled'})); };
+      ws.onmessage = function (e) {
+        try {
+          var msg = JSON.parse(e.data);
+          if (msg.Event === 2 && msg.key === 'enabled') {
+            stop('Служба отвечает на 8086. enabled: ' + msg.value);
+          }
+        } catch (ignore) {}
+      };
+      ws.onerror = ws.onclose = function () { stop(); };
+    }
+    attempt();
+  }
+  button.onclick = function () {
+    if (button.disabled) return;
+    button.disabled = true; out.textContent = ''; line('Проверяем io.gh.reisxd.HyperTizen…');
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST','http://127.0.0.1:18386/check');
+    xhr.timeout = 8000;
+    xhr.onload = function () {
+      try {
+        if (xhr.status !== 200) throw new Error('HTTP ' + xhr.status);
+        JSON.parse(xhr.responseText).forEach(line);
+      } catch (e) { line('Помощник диагностики: ' + e.message); }
+      probe();
+    };
+    xhr.onerror = xhr.ontimeout = function () {
+      line('Сам модуль диагностики не ответил на 18386. Проверяем 8086 отдельно.'); probe();
+    };
+    xhr.send();
+  };
+  document.addEventListener('keydown',function (e) {
+    if (e.keyCode === 13) { e.preventDefault(); button.click(); }
+  });
+}());
+</script></html>
